@@ -56,6 +56,7 @@
       <section class="panel infra-map" aria-labelledby="infra-map-title">
         <header class="infra-map-head">
           <h2 id="infra-map-title">C4 Container 図</h2>
+          <button id="infra-view" type="button" aria-controls="infra-diagram" aria-pressed="false" disabled>3D 表示</button>
           <ul class="infra-legend" aria-label="通信の凡例">
             <li><i data-protocol="http" aria-hidden="true"></i>HTTP</li>
             <li><i data-protocol="postgres" aria-hidden="true"></i>PostgreSQL</li>
@@ -79,24 +80,27 @@
           <p id="infra-announcement" class="sr-only" role="status" aria-atomic="true"></p>
         </div>
 
-        <div class="infra-diagram" id="infra-diagram">
-          <canvas id="infra-wires" aria-hidden="true"></canvas>
-          <section class="infra-zone infra-zone-order" aria-labelledby="infra-order-zone-title">
-            <header>
-              <h3 id="infra-order-zone-title">注文処理</h3>
-              <span>サービスごとのローカル確定</span>
-            </header>
-            <div class="infra-order-grid" id="infra-order-nodes"></div>
-          </section>
-          <section class="infra-zone infra-zone-audit" aria-labelledby="infra-audit-zone-title">
-            <header>
-              <h3 id="infra-audit-zone-title">監査データ / 分析</h3>
-              <span>監査 outbox から非同期に公開</span>
-            </header>
-            <div class="infra-audit-grid" id="infra-audit-nodes"></div>
-          </section>
+        <div class="infra-diagram" id="infra-diagram" data-view="2d">
+          <div class="infra-plane" id="infra-plane">
+            <canvas id="infra-wires" aria-hidden="true"></canvas>
+            <section class="infra-zone infra-zone-order" aria-labelledby="infra-order-zone-title">
+              <header>
+                <h3 id="infra-order-zone-title">注文処理</h3>
+                <span>サービスごとのローカル確定</span>
+              </header>
+              <div class="infra-order-grid" id="infra-order-nodes"></div>
+            </section>
+            <section class="infra-zone infra-zone-audit" aria-labelledby="infra-audit-zone-title">
+              <header>
+                <h3 id="infra-audit-zone-title">監査データ / 分析</h3>
+                <span>監査 outbox から非同期に公開</span>
+              </header>
+              <div class="infra-audit-grid" id="infra-audit-nodes"></div>
+            </section>
+            <span id="infra-packet" aria-hidden="true" hidden></span>
+          </div>
         </div>
-        <footer class="infra-map-foot">太い矢印が現在の通信を示します。応答時は矢印が逆になります。</footer>
+        <footer class="infra-map-foot">太い矢印が現在の通信を示します。3D 表示ではマーカーが送信元から宛先へ進みます。</footer>
       </section>
 
       <aside class="infra-sidebar" aria-label="コンテナの詳細とイベント履歴">
