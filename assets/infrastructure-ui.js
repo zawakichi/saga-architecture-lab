@@ -42,18 +42,26 @@
   const playButton = get('play');
   const stepButton = get('step');
   const resetButton = get('reset');
+  const viewButton = get('view');
   const orderState = get('order');
   const auditState = get('audit');
   const eventLog = get('log');
   const logScroll = eventLog.parentElement;
   const diagram = get('diagram');
+  const plane = get('plane');
   const canvas = get('wires');
   const context = canvas.getContext('2d');
+  const packet = get('packet');
   const stacked = matchMedia('(max-width: 900px)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const stepInterval = 850;
+  const packetDuration = 700;
   let trace = [];
   let cursor = 0;
   let timer = null;
   let selected = 'orchestrator';
+  let packetStartedAt = null;
+  let packetAnimation = null;
 
   function element(tag, value, className) {
     const item = document.createElement(tag);
@@ -140,6 +148,7 @@
     trace = model.trace(scenarioSelect.value, { delayed: delayCheck.checked });
     cursor = 0;
     stop();
+    packetStartedAt = null;
     get('scenario-description').textContent = saga.scenarios[scenarioSelect.value].description;
     get('kind').textContent = '待機中';
     get('kind').dataset.kind = 'idle';
@@ -181,16 +190,19 @@
     appendLog(route, frame);
     if (cursor === trace.length) stop();
     else updateControls();
+    packetStartedAt = performance.now();
     drawDiagram();
   }
 
   function togglePlay() {
     if (timer !== null) {
       stop();
+      packetStartedAt = null;
+      hidePacket();
       return;
     }
     if (cursor === trace.length) reset();
-    timer = setInterval(advance, 850);
+    timer = setInterval(advance, stepInterval);
     advance();
   }
 
@@ -278,17 +290,62 @@
     context.globalAlpha = 1;
   }
 
+  function hidePacket() {
+    packetAnimation?.cancel();
+    packetAnimation = null;
+    packet.hidden = true;
+  }
+
+  function showPacket(points, color) {
+    if (diagram.dataset.view !== '3d' || reducedMotion.matches || packetStartedAt === null) return;
+    const elapsed = performance.now() - packetStartedAt;
+    if (elapsed >= packetDuration) return;
+
+    // Weight each segment by its length and turn the marker at the corners.
+    const segments = [];
+    let distance = 0;
+    for (let index = 1; index < points.length; index += 1) {
+      const from = points[index - 1];
+      const to = points[index];
+      const dx = to[0] - from[0];
+      const dy = to[1] - from[1];
+      const length = Math.hypot(dx, dy);
+      if (length === 0) continue;
+      segments.push({ from, to, start: distance, end: distance + length, angle: Math.atan2(dy, dx) });
+      distance += length;
+    }
+    if (distance === 0) return;
+    const keyframes = segments.flatMap(({ from, to, start, end, angle }) => [
+      [from, start], [to, end],
+    ].map(([[x, y], position]) => ({
+      offset: position / distance,
+      transform: `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${angle}rad)`,
+    })));
+    packet.style.setProperty('--packet-color', color);
+    packet.hidden = false;
+    const animation = packet.animate(keyframes, packetDuration);
+    packetAnimation = animation;
+    animation.currentTime = elapsed;
+    animation.onfinish = () => {
+      if (packetAnimation === animation) hidePacket();
+    };
+  }
+
   function drawDiagram() {
+    hidePacket();
     if (!context) return;
-    const bounds = diagram.getBoundingClientRect();
     const ratio = window.devicePixelRatio || 1;
-    canvas.width = Math.round(bounds.width * ratio);
-    canvas.height = Math.round(bounds.height * ratio);
-    context.scale(ratio, ratio);
+    const width = plane.clientWidth;
+    const height = plane.clientHeight;
+    if (!width || !height) return;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    context.scale(canvas.width / width, canvas.height / height);
     context.lineJoin = 'round';
+    // Buttons and Canvas have the same offset parent, including in 3D.
     const boxes = Object.fromEntries([...nodes].map(([id, node]) => {
-      const { left, right, top, bottom, width, height } = node.getBoundingClientRect();
-      return [id, { left: left - bounds.left, right: right - bounds.left, top: top - bounds.top, bottom: bottom - bounds.top, width, height }];
+      const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = node;
+      return [id, { left, top, width, height, right: left + width, bottom: top + height }];
     }));
     const compact = boxes.inventory.top !== boxes.orchestrator.top;
     const active = trace[cursor - 1];
@@ -300,7 +357,9 @@
       const connection = connections.get(active.connection);
       const points = wirePoints(connection, boxes, compact);
       if (active.reverse) points.reverse();
-      ink(points, wireStyles[protocolName(connection)], true);
+      const style = wireStyles[protocolName(connection)];
+      ink(points, style, true);
+      showPacket(points, style.color);
     }
   }
 
@@ -313,8 +372,15 @@
   playButton.addEventListener('click', togglePlay);
   resetButton.addEventListener('click', reset);
   stepButton.addEventListener('click', () => { if (timer === null) advance(); });
-  for (const control of [scenarioSelect, delayCheck, playButton, stepButton, resetButton]) control.disabled = false;
+  viewButton.addEventListener('click', () => {
+    const use3D = diagram.dataset.view === '2d';
+    diagram.dataset.view = use3D ? '3d' : '2d';
+    viewButton.setAttribute('aria-pressed', String(use3D));
+    drawDiagram();
+  });
+  for (const control of [scenarioSelect, delayCheck, playButton, stepButton, resetButton, viewButton]) control.disabled = false;
   reset();
-  new ResizeObserver(drawDiagram).observe(diagram);
+  new ResizeObserver(drawDiagram).observe(plane);
   window.addEventListener('resize', drawDiagram);
+  reducedMotion.addEventListener('change', drawDiagram);
 })();
