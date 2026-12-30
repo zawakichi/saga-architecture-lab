@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="注文処理を動かし、分散システムの Saga と補償を学ぶインタラクティブなラボ。">
+  <meta name="color-scheme" content="dark">
+  <title>Saga Architecture Lab</title>
+  <link rel="stylesheet" href="assets/lab.css">
+  <script defer src="assets/saga.js"></script>
+  <script defer src="assets/lab.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="intro">
+      <div class="brand" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div>
+        <h1>Saga Architecture Lab</h1>
+        <p>注文を動かして、分散システムの Saga と補償を学ぶ。</p>
+      </div>
+    </header>
+
+    <noscript><p class="notice">このラボを操作するには JavaScript を有効にしてください。</p></noscript>
+
+    <div class="workspace">
+      <section class="panel simulation" aria-labelledby="simulation-title">
+        <header class="simulation-head">
+          <div>
+            <h2 id="simulation-title">注文シミュレーション</h2>
+            <p id="scenario-description">在庫を確保して課金し、発送まで完了します。</p>
+          </div>
+          <div class="scenario-field">
+            <label for="scenario">シナリオ</label>
+            <select id="scenario" aria-describedby="scenario-description"></select>
+          </div>
+        </header>
+
+        <div class="stage" id="stage" tabindex="0" role="group" aria-label="サービス間の通信を表示する3Dステージ" aria-describedby="stage-hint">
+          <div class="stage-tools">
+            <div class="legend" aria-hidden="true">
+              <span><i></i>指示・応答</span>
+              <span><i></i>補償</span>
+            </div>
+            <button class="view" id="view" type="button">
+              <span class="view-icon" aria-hidden="true">◇</span>
+              視点切替 <span id="view-name">斜め</span>
+            </button>
+          </div>
+          <span id="stage-hint" class="sr-only">ステージにフォーカスした状態で矢印キーを押すと視点を調整できます。</span>
+          <div class="camera" aria-hidden="true">
+            <div class="scene" id="scene">
+              <div class="plane"></div>
+              <div id="lanes"></div>
+              <div id="nodes"></div>
+              <div class="packet" id="packet" hidden></div>
+            </div>
+          </div>
+          <div class="active-event" id="active-event" data-kind="idle">
+            <span class="event-kind" id="event-kind">待機中</span>
+            <div class="event-copy">
+              <strong id="active-route">イベントを追う</strong>
+              <span id="active-message">再生または1ステップで、注文からの指示が始まります。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="playback" aria-label="シミュレーション操作">
+          <button class="primary" id="play" type="button"><span class="play-icon" id="play-icon" aria-hidden="true"></span><span id="play-label">再生</span></button>
+          <button id="step" type="button"><span class="step-icon" aria-hidden="true"></span>1ステップ</button>
+          <button id="reset" type="button"><span class="reset-icon" aria-hidden="true">↺</span>リセット</button>
+          <p>1ステップで指示または応答を1件進めます。</p>
+        </div>
+      </section>
+
+      <aside class="details" aria-label="注文の状態とイベント">
+        <section class="panel states" aria-labelledby="state-title">
+          <header class="side-head">
+            <h2 id="state-title">業務状態</h2>
+            <p>サービスごとの確定結果</p>
+          </header>
+          <dl class="state-grid" id="business-state" aria-label="現在の業務状態">
+            <div><dt class="order-label">注文</dt><dd id="order-state" data-state="ready">開始前</dd></div>
+            <div><dt class="inventory-label">在庫</dt><dd id="inventory-state" data-state="unreserved">未確保</dd></div>
+            <div><dt class="payment-label">決済</dt><dd id="payment-state" data-state="uncharged">未課金</dd></div>
+            <div><dt class="shipping-label">発送</dt><dd id="shipping-state" data-state="unshipped">未発送</dd></div>
+          </dl>
+        </section>
+        <section class="panel timeline" aria-labelledby="log-title">
+          <header class="side-head">
+            <h2 id="log-title">イベントログ</h2>
+            <p>送信元 → 宛先</p>
+          </header>
+          <div class="log-window" id="log-window" role="log" aria-labelledby="log-title" tabindex="0">
+            <p class="empty-log" id="empty-log">ここに指示と応答が順に並びます。</p>
+            <ol id="event-log"></ol>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="guide">
+      <section>
+        <h2>オーケストレーション型 Saga</h2>
+        <p>注文オーケストレーターが在庫・決済・発送に順番に指示します。各サービスは、自分の処理だけを個別に確定します。</p>
+      </section>
+      <section>
+        <h2>補償は、確定後に行う別の処理</h2>
+        <p>あとから失敗が起きたら、返金や在庫解放を追加で実行します。補償自体も失敗し得ます。</p>
+      </section>
+    </footer>
+  </main>
+</body>
+</html>
