@@ -2,9 +2,7 @@
 
 注文の在庫確保・決済・発送を動かしながら、オーケストレーション型 Saga を学ぶポートフォリオです。ブラウザでは通信を3Dで追い、Node.js では別プロセス間で実際に交わされる HTTP を確認できます。
 
-公開予定 URL
-
-<https://zawakichi.github.io/saga-architecture-lab/>
+[3D デモを開く](https://zawakichi.github.io/saga-architecture-lab/)
 
 ## ブラウザで試す
 
